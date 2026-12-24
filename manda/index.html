@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Manda GUIDE</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#050507;color:#fff;font:17px/1.55 Inter,system-ui,sans-serif;padding:32px 22px 64px}main{max-width:520px;margin:0 auto}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.03em;margin-bottom:12px}label{display:block;font-weight:600;margin:32px 0 8px}
+input{width:100%;padding:14px 16px;font:inherit;font-size:20px;color:#fff;background:#14141a;border:1px solid #777;border-radius:10px}input:focus-visible,button:focus-visible{outline:2px solid #4A9EFF;outline-offset:2px}
+.aiuto{color:#c4c4cc;font-size:15px;margin-top:10px}#anteprima{margin:28px 0;padding:18px 20px;border:1px solid #3a3a44;border-radius:10px}#anteprima small{display:block;color:#c4c4cc;font-size:14px}#anteprima p{font-weight:600;margin:2px 0 16px}#anteprima p:last-child{margin-bottom:0;font-size:26px}
+button{width:100%;padding:15px;font:inherit;font-weight:600;border-radius:99px;border:1px solid #fff;background:none;color:#fff;margin-top:12px;cursor:pointer}button.primo{background:#fff;color:#000}button:disabled{opacity:.4;cursor:default}#stato{min-height:1.6em;margin-top:16px;color:#8fc3ff}
+</style></head><body><main>
+<h1>A chi mandi GUIDE?</h1><p>Il nome serve per il colpo di scena.</p>
+<label for="nome">Nome di chi la riceve</label><input id="nome" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Solo il nome">
+<p class="aiuto">Scrivilo come lo chiameresti di persona. Chi legge non sa che l’hai inserito tu: scopre a metà storia che Guide lo conosce.</p>
+<div id="anteprima" aria-live="polite"><small>Dopo la sua scelta</small><p id="a1"></p><small>Nel finale</small><p id="a2"></p></div>
+<button type="button" class="primo" id="manda" hidden>Manda il link</button><button type="button" id="copia">Copia il link</button><button type="button" class="primo" id="file">Crea la copia da mandare</button><button type="button" id="guarda">Guardala come la vedrà</button>
+<p id="stato" role="status"></p></main>
+<script>
+const INDIRIZZO = 'https://lunderscorep.github.io/guide-pitch-produttore/storia/';   // lo riempie costruisci.py nella versione online: compaiono «Manda il link» e «Copia il link»
+const PAGINA = '';
+const $ = i => document.getElementById(i), campo = $('nome');
+const nome = () => campo.value.trim().replace(/\s+/g, ' ');
+const codice = n => btoa(String.fromCharCode(...new TextEncoder().encode(n))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const pagina = () => new TextDecoder().decode(Uint8Array.from(atob(PAGINA), c => c.charCodeAt(0))).replace('<meta name="g" content="">', '<meta name="g" content="' + codice(nome()) + '">');
+const dillo = t => $('stato').textContent = t;
+function aggiorna() {
+  const n = nome(); $('a1').textContent = 'Guide sapeva che avresti scelto Giulia' + (n ? ', ' + n : '') + '.'; $('a2').textContent = n ? n + ', producila.' : 'Producila.';
+  ['manda', 'copia', 'file', 'guarda'].forEach(i => $(i).disabled = !n); dillo('');
+}
+$('copia').hidden = !INDIRIZZO; $('file').hidden = !!INDIRIZZO; $('manda').hidden = !INDIRIZZO || !navigator.share; if ($('manda').hidden) $('copia').classList.add('primo');
+const link = () => INDIRIZZO + '#g=' + codice(nome());
+$('manda').addEventListener('click', async () => { try { await navigator.share({ title: 'GUIDE', url: link() }); } catch (e) { if (e.name !== 'AbortError') dillo('Non riesco ad aprire la condivisione: usa «Copia il link».'); } });
+campo.addEventListener('input', aggiorna); aggiorna();
+$('copia').addEventListener('click', async () => { const l = link(); try { await navigator.clipboard.writeText(l); dillo('Link per ' + nome() + ' copiato.'); } catch { prompt('Copia questo link', l); } });
+$('file').addEventListener('click', async () => {
+  const f = new File([pagina()], 'GUIDE.html', { type: 'text/html' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'GUIDE' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = 'GUIDE.html'; a.click(); dillo('Copia per ' + nome() + ' creata: è il file GUIDE.html nei download.');
+});
+$('guarda').addEventListener('click', () => { if (!open(INDIRIZZO ? link() : URL.createObjectURL(new Blob([pagina()], { type: 'text/html;charset=utf-8' })), '_blank')) dillo('Il browser ha bloccato la nuova scheda: consentila e riprova.'); });
+</script></body></html>
